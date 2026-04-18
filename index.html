@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurveFit — Analisis Jarak & Waktu</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fce4ec;color:#3d1428;font-family:'Courier New',monospace;min-height:100vh;overflow-x:hidden}
+header{padding:18px 32px;border-bottom:1px solid #f8bbd0;display:flex;align-items:center;gap:16px;background:#ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.logo{width:40px;height:40px;background:#e91e63;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#fff;clip-path:polygon(10% 0%,90% 0%,100% 10%,100% 90%,90% 100%,10% 100%,0% 90%,0% 10%)}
+.htext h1{font-size:20px;font-weight:900;letter-spacing:-0.5px;color:#3d1428}
+.htext p{font-size:10px;color:#7a5a6b;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.main{display:grid;grid-template-columns:370px 1fr;min-height:calc(100vh - 73px)}
+.sidebar{border-right:1px solid #f8bbd0;overflow-y:auto;background:#ffffff}
+.content{overflow-y:auto;display:flex;flex-direction:column;background:#fce4ec}
+.panel{padding:18px 22px;border-bottom:1px solid #f8bbd0;background:#ffffff}
+.ptitle{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#e91e63;margin-bottom:12px;display:flex;align-items:center;gap:8px;font-weight:700}
+.ptitle::before{content:'';width:3px;height:14px;background:#e91e63;display:block}
+
+/* TABLE */
+.twrap{max-height:300px;overflow-y:auto;border:1px solid #f8bbd0;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#fce4ec;color:#7a5a6b;padding:9px 11px;text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #f8bbd0;position:sticky;top:0;font-weight:700}
+td{padding:7px 11px;border-bottom:1px solid rgba(248,187,208,0.8);color:#3d1428}
+tr:hover td{background:rgba(233,30,99,0.04)}
+td input{background:transparent;border:none;color:#3d1428;font-family:'Courier New',monospace;font-size:13px;width:100%;outline:none;font-weight:600}
+td input:focus{color:#c2185b;border-bottom:2px solid #e91e63}
+.rnum{color:#7a5a6b;font-size:11px;width:26px;font-weight:600}
+
+/* BUTTONS */
+.brow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{padding:8px 16px;font-family:'Courier New',monospace;font-size:12px;cursor:pointer;border:1px solid #f8bbd0;border-radius:3px;transition:all .15s;background:#fce4ec;color:#3d1428;font-weight:600}
+.btn:hover{border-color:#e91e63;color:#e91e63;background:#fff}
+.btnp{background:#e91e63;color:#fff;border-color:#e91e63;font-weight:700}
+.btnp:hover{background:#c2185b;border-color:#c2185b;color:#fff}
+.btnsm{padding:6px 11px;font-size:11px;font-weight:600}
+.btnd{color:#d32f2f;border-color:rgba(211,47,47,.3)}
+.btnd:hover{border-color:#d32f2f;background:rgba(211,47,47,.06)}
+
+/* MODEL CARDS */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mcard{border:1px solid #f8bbd0;border-radius:4px;padding:12px 14px;cursor:pointer;transition:all .15s;position:relative;background:#fff}
+.mcard:hover{border-color:#f06292}
+.mcard.selected{border-color:#e91e63;background:rgba(233,30,99,.08);border-width:2px}
+.mcard.best{border-color:#d81b60;border-width:2px;background:rgba(233,30,99,.06)}
+.mname{font-weight:700;font-size:13px;color:#3d1428}
+.mform{color:#7a5a6b;font-size:11px;margin-top:4px;font-weight:500}
+.mr2{font-size:12px;margin-top:6px;font-weight:600;color:#3d1428}
+.mr2 span{color:#c2185b;font-weight:700;font-size:13px}
+/* Adjusted R² row */
+.madj{font-size:11px;margin-top:2px;font-weight:600;color:#7a5a6b}
+.madj span{color:#ad1457;font-weight:700;font-size:12px}
+.bbadge{position:absolute;top:4px;right:6px;font-size:10px;color:#d81b60;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.eqdisplay{background:#fce4ec;border:1px solid #f8bbd0;border-radius:4px;padding:12px 16px;margin-top:10px;font-size:13px;color:#c2185b;display:none;font-weight:600}
+.eqdisplay.show{display:block}
+
+/* CHART CANVAS */
+.chart-area{padding:20px;flex:0 0 auto;background:#fce4ec}
+canvas#myChart{border:1px solid #f8bbd0;border-radius:4px;background:#ffffff;display:block}
+
+/* BISECTION */
+.bsec{padding:20px 22px;background:#ffffff}
+.bform{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11px;color:#7a5a6b;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.fg input{background:#fce4ec;border:1px solid #f8bbd0;color:#3d1428;font-family:'Courier New',monospace;font-size:13px;padding:10px 14px;border-radius:4px;width:160px;outline:none;transition:all .15s;font-weight:600}
+.fg input:focus{border-color:#e91e63;border-width:2px;background:#fff}
+.resbox{margin-top:18px;border:1px solid #f8bbd0;border-radius:6px;overflow:hidden;display:none;background:#fff}
+.reshdr{background:#fce4ec;padding:10px 16px;font-size:11px;color:#7a5a6b;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #f8bbd0;font-weight:700}
+.resmain{padding:18px 22px;display:flex;gap:36px;align-items:center;flex-wrap:wrap;background:#fff}
+.resval{font-size:48px;font-weight:900;color:#e91e63}
+.resunit{font-size:14px;color:#7a5a6b;margin-top:3px;font-weight:700}
+.resmeta{font-size:12px;color:#3d1428;line-height:1.9;font-weight:600}
+.resmeta strong{color:#3d1428;font-weight:700}
+.itwrap{max-height:180px;overflow-y:auto;border-top:1px solid #f8bbd0;background:#fff}
+.ittable{font-size:12px}
+.ittable th{font-size:10px;background:#fce4ec;font-weight:700;color:#7a5a6b}
+.ittable td{color:#3d1428;padding:6px 8px;font-weight:600}
+.ittable tr.last td{color:#c2185b;font-weight:700;font-size:12px}
+
+/* STATUS */
+.sbar{display:flex;gap:14px;padding:12px 22px;background:#fce4ec;border-top:1px solid #f8bbd0;font-size:11px;color:#3d1428;flex-wrap:wrap;font-weight:600}
+.si{display:flex;gap:6px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:#f8bbd0}
+.dot.g{background:#c2185b}
+.dot.a{background:#e91e63}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:#fff;border:2px solid #e91e63;color:#e91e63;padding:10px 18px;border-radius:4px;font-size:12px;transform:translateY(70px);opacity:0;transition:all .3s;z-index:99;box-shadow:0 4px 12px rgba(233,30,99,0.2);font-weight:700}
+.toast.show{transform:translateY(0);opacity:1}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#fce4ec}
+::-webkit-scrollbar-thumb{background:#f8bbd0;border-radius:2px}
+@media(max-width:850px){.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CF</div>
+  <div class="htext">
+    <h1>CurveFit Analyzer</h1>
+    <p>Curve Fitting &amp; Metode Biseksi — Analisis Jarak Tempuh vs Waktu</p>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+
+    <div class="panel">
+      <div class="ptitle">01 — Data Input</div>
+      <div class="twrap">
+        <table id="dataTable">
+          <thead><tr><th class="rnum">#</th><th>Jarak (km)</th><th>Waktu (jam)</th><th></th></tr></thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+      <div class="brow">
+        <button class="btn btnsm" onclick="addRow()">+ Baris</button>
+        <button class="btn btnsm btnd" onclick="clearData()">Hapus Semua</button>
+        <button class="btn btnp btnsm" onclick="analyzeAll()">&#9654; Analisis</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ptitle">02 — Pemilihan Model</div>
+      <div class="mgrid" id="modelGrid">
+        <div class="mcard" data-model="linear" onclick="selectModel('linear')">
+          <div class="mname">Linear</div>
+          <div class="mform">t = a&middot;d + b</div>
+          <div class="mr2">R&sup2; = <span id="r2_linear">&mdash;</span></div>
+          <div class="madj">Adj.R&sup2; = <span id="adjr2_linear">&mdash;</span></div>
+        </div>
+        <div class="mcard" data-model="polynomial" onclick="selectModel('polynomial')">
+          <div class="mname">Polinomial</div>
+          <div class="mform">t = a&middot;d&sup2; + b&middot;d + c</div>
+          <div class="mr2">R&sup2; = <span id="r2_polynomial">&mdash;</span></div>
+          <div class="madj">Adj.R&sup2; = <span id="adjr2_polynomial">&mdash;</span></div>
+        </div>
+        <div class="mcard" data-model="exp_growth" onclick="selectModel('exp_growth')">
+          <div class="mname">Eks. Pertumbuhan</div>
+          <div class="mform">t = a&middot;e^(b&middot;d)</div>
+          <div class="mr2">R&sup2; = <span id="r2_exp_growth">&mdash;</span></div>
+          <div class="madj">Adj.R&sup2; = <span id="adjr2_exp_growth">&mdash;</span></div>
+        </div>
+        <div class="mcard" data-model="exp_decay" onclick="selectModel('exp_decay')">
+          <div class="mname">Eks. Peluruhan</div>
+          <div class="mform">t = a&middot;e^(-b&middot;d)</div>
+          <div class="mr2">R&sup2; = <span id="r2_exp_decay">&mdash;</span></div>
+          <div class="madj">Adj.R&sup2; = <span id="adjr2_exp_decay">&mdash;</span></div>
+        </div>
+        <div class="mcard" data-model="exp_sat" onclick="selectModel('exp_sat')" style="grid-column:span 2">
+          <div class="mname">Eks. Saturasi</div>
+          <div class="mform">t = a&middot;(1 &minus; e^(-b&middot;d))</div>
+          <div class="mr2">R&sup2; = <span id="r2_exp_sat">&mdash;</span></div>
+          <div class="madj">Adj.R&sup2; = <span id="adjr2_exp_sat">&mdash;</span></div>
+        </div>
+      </div>
+      <div class="eqdisplay" id="eqDisplay">&mdash;</div>
+    </div>
+
+  </div>
+
+  <div class="content">
+    <div class="chart-area panel">
+      <div class="ptitle">03 — Visualisasi Kurva</div>
+      <canvas id="myChart" width="700" height="320"></canvas>
+    </div>
+
+    <div class="bsec panel">
+      <div class="ptitle">04 — Metode Biseksi</div>
+      <div class="bform">
+        <div class="fg">
+          <label>Jarak Tempuh (km)</label>
+          <input type="number" id="inputDist" placeholder="cth: 150" step="any" min="0">
+        </div>
+        <div class="fg">
+          <label>Toleransi &epsilon;</label>
+          <input type="number" id="inputTol" value="0.0001" step="any">
+        </div>
+        <div class="fg">
+          <label>Max Iterasi</label>
+          <input type="number" id="inputMaxIter" value="100" min="10" max="1000">
+        </div>
+        <button class="btn btnp" onclick="runBisection()">Hitung Waktu</button>
+      </div>
+
+      <div class="resbox" id="resultBox">
+        <div class="reshdr">Hasil Biseksi</div>
+        <div class="resmain">
+          <div><div class="resval" id="resTime">&mdash;</div><div class="resunit">jam</div></div>
+          <div class="resmeta" id="resMeta">&mdash;</div>
+        </div>
+        <div class="itwrap">
+          <table class="ittable">
+            <thead><tr><th>Iter</th><th>a</th><th>b</th><th>Midpoint (c)</th><th>f(a)</th><th>f(c)</th><th>|b&minus;a|</th></tr></thead>
+            <tbody id="iterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sbar">
+      <div class="si"><div class="dot" id="dotData"></div><span id="statusData">Belum ada data</span></div>
+      <div class="si"><div class="dot" id="dotModel"></div><span id="statusModel">Model belum dipilih</span></div>
+      <div class="si"><div class="dot" id="dotBest"></div><span id="statusBest">&mdash;</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DEFAULT DATA (20 titik) ──────────────────────────────────────────────
+const defaultData = [
+  [5,0.12],[10,0.25],[18,0.43],[25,0.60],[35,0.83],
+  [45,1.05],[55,1.28],[65,1.52],[80,1.87],[95,2.21],
+  [110,2.58],[130,3.02],[150,3.51],[175,4.08],[200,4.70],
+  [230,5.38],[260,6.10],[290,6.85],[320,7.63],[360,8.55]
+];
+
+let rows = JSON.parse(JSON.stringify(defaultData));
+let coeffs = {};
+let selectedModel = null;
+let bestModel = null;
+
+// ── JUMLAH PARAMETER TIAP MODEL (k) ────────────────────────────────────
+// k = jumlah parameter yang diestimasi (bukan termasuk konstanta intersep)
+// Digunakan untuk menghitung Adjusted R²
+const MODEL_PARAMS = {
+  linear:     1,  // t = a·d + b         → k=1 (a dan b, tapi 1 slope param)
+  polynomial: 2,  // t = a·d² + b·d + c  → k=2 (dua koefisien non-intercept)
+  exp_growth: 1,  // t = a·e^(b·d)       → k=1
+  exp_decay:  1,  // t = a·e^(-b·d)      → k=1
+  exp_sat:    2,  // t = a(1−e^(−b·d))   → k=2
+};
+
+// ── TABLE ────────────────────────────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('dataBody');
+  tbody.innerHTML = '';
+  rows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="rnum">${i+1}</td>
+      <td><input type="number" value="${row[0]}" step="any" onchange="rows[${i}][0]=parseFloat(this.value)||0"></td>
+      <td><input type="number" value="${row[1]}" step="any" onchange="rows[${i}][1]=parseFloat(this.value)||0"></td>
+      <td><button class="btn btnsm btnd" onclick="deleteRow(${i})" style="padding:3px 6px;font-size:9px">&times;</button></td>`;
+    tbody.appendChild(tr);
+  });
+  updateStatus();
+}
+function addRow(){rows.push([0,0]);renderTable();}
+function deleteRow(i){rows.splice(i,1);renderTable();}
+function clearData(){if(confirm('Hapus semua data?')){rows=[];renderTable();}}
+
+// ── MATH ─────────────────────────────────────────────────────────────────
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+
+// Hitung R² (koefisien determinasi biasa)
+function rSquared(y, yp){
+  const ym = mean(y);
+  const sst = y.reduce((s,v) => s + (v-ym)**2, 0); // Total sum of squares
+  const ssr = y.reduce((s,v,i) => s + (v-yp[i])**2, 0); // Residual sum of squares
+  return Math.max(0, 1 - ssr/sst);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 1️⃣  FUNGSI ADJUSTED R²
+// Rumus: R²_adj = 1 − ((1 − R²)(n − 1)) / (n − k − 1)
+//   n = jumlah titik data
+//   k = jumlah parameter model (slope/koefisien, tidak termasuk intercept)
+// Adjusted R² menghukum model yang terlalu kompleks (banyak parameter)
+// sehingga model sederhana yang cukup baik tidak kalah dari model overfitting.
+// ─────────────────────────────────────────────────────────────────────────
+function adjRSquared(r2, n, k) {
+  // Jika derajat kebebasan tidak valid, kembalikan nilai sangat kecil
+  if (n - k - 1 <= 0) return -Infinity;
+  return 1 - ((1 - r2) * (n - 1)) / (n - k - 1);
+}
+
+function fitLinear(xs,ys){
+  const n=xs.length,sx=xs.reduce((a,b)=>a+b,0),sy=ys.reduce((a,b)=>a+b,0);
+  const sxx=xs.reduce((a,b)=>a+b*b,0),sxy=xs.reduce((a,v,i)=>a+v*ys[i],0);
+  const a=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+  const b=(sy-a*sx)/n;
+  return{a,b};
+}
+function fitPoly2(xs,ys){
+  const n=xs.length;
+  let S1=0,S2=0,S3=0,S4=0,T0=0,T1=0,T2=0;
+  xs.forEach((x,i)=>{const y=ys[i];S1+=x;S2+=x*x;S3+=x*x*x;S4+=x*x*x*x;T0+=y;T1+=x*y;T2+=x*x*y;});
+  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const A=[[n,S1,S2],[S1,S2,S3],[S2,S3,S4]],B=[T0,T1,T2];
+  const rep=(col,b)=>A.map((r,i)=>r.map((v,j)=>j===col?b[i]:v));
+  const D=det(A);
+  return{a:det(rep(2,B))/D,b:det(rep(1,B))/D,c:det(rep(0,B))/D};
+}
+function fitExpGrowth(xs,ys){
+  if(ys.some(v=>v<=0))return null;
+  const lny=ys.map(v=>Math.log(v));
+  const{a:b,b:lna}=fitLinear(xs,lny);
+  return{a:Math.exp(lna),b};
+}
+function fitExpDecay(xs,ys){
+  const g=fitExpGrowth(xs,ys);
+  return g?{a:g.a,b:-g.b}:null;
+}
+function fitExpSat(xs,ys){
+  let a=Math.max(...ys)*1.1||1,b=0.01;
+  const lr=1e-6;
+  for(let e=0;e<6000;e++){
+    let da=0,db=0;
+    xs.forEach((x,i)=>{const pred=a*(1-Math.exp(-b*x));const err=pred-ys[i];da+=err*(1-Math.exp(-b*x));db+=err*a*x*Math.exp(-b*x);});
+    a-=lr*da;b-=lr*db;
+    if(b<1e-8)b=1e-8;if(a<0)a=Math.abs(a);
+  }
+  return{a,b};
+}
+
+const predict={
+  linear:(x,c)=>c.a*x+c.b,
+  polynomial:(x,c)=>c.a*x*x+c.b*x+c.c,
+  exp_growth:(x,c)=>c.a*Math.exp(c.b*x),
+  exp_decay:(x,c)=>c.a*Math.exp(-c.b*x),
+  exp_sat:(x,c)=>c.a*(1-Math.exp(-c.b*x)),
+};
+
+function fmtEq(m,c){
+  const s=v=>(v>=0?'+':'')+v.toFixed(6);
+  switch(m){
+    case'linear':return`t = ${c.a.toFixed(6)}·d ${s(c.b)}`;
+    case'polynomial':return`t = ${c.a.toFixed(6)}·d² ${s(c.b)}·d ${s(c.c)}`;
+    case'exp_growth':return`t = ${c.a.toFixed(6)} · exp(${c.b.toFixed(6)}·d)`;
+    case'exp_decay':return`t = ${c.a.toFixed(6)} · exp(${(-c.b).toFixed(6)}·d)`;
+    case'exp_sat':return`t = ${c.a.toFixed(6)} · (1 − exp(${(-c.b).toFixed(6)}·d))`;
+  }
+}
+function mname(m){return{linear:'Linear',polynomial:'Polinomial',exp_growth:'Eks. Pertumbuhan',exp_decay:'Eks. Peluruhan',exp_sat:'Eks. Saturasi'}[m]||m;}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 2️⃣  ANALISIS: HITUNG R² DAN ADJUSTED R² UNTUK SETIAP MODEL
+// Setiap model menghasilkan objek berisi: { r2, adjR2, k, nama }
+// ─────────────────────────────────────────────────────────────────────────
+function analyzeAll(){
+  if(rows.length<3){toast('Minimal 3 titik data!');return;}
+  const xs = rows.map(r=>r[0]);
+  const ys = rows.map(r=>r[1]);
+  const n  = xs.length; // Jumlah titik data
+
+  // Fungsi fitting tiap model
+  const fits = {
+    linear:     fitLinear(xs, ys),
+    polynomial: fitPoly2(xs, ys),
+    exp_growth: fitExpGrowth(xs, ys),
+    exp_decay:  fitExpDecay(xs, ys),
+    exp_sat:    fitExpSat(xs, ys),
+  };
+
+  // Simpan hasil metrik tiap model
+  const modelMetrics = {};
+
+  for (const [m, c] of Object.entries(fits)) {
+    // Jika fitting gagal (misal data negatif untuk eksponen), lewati
+    if (!c) {
+      document.getElementById('r2_' + m).textContent = 'N/A';
+      document.getElementById('adjr2_' + m).textContent = 'N/A';
+      continue;
+    }
+
+    // Hitung prediksi dan R²
+    const yp  = xs.map(x => predict[m](x, c));
+    const r2  = rSquared(ys, yp);
+    const k   = MODEL_PARAMS[m];       // Jumlah parameter model
+    const adj = adjRSquared(r2, n, k); // Adjusted R²
+
+    // Simpan koefisien dan metrik
+    coeffs[m] = c;
+    modelMetrics[m] = { r2, adjR2: adj, k };
+
+    // Tampilkan ke kartu model
+    document.getElementById('r2_' + m).textContent    = r2.toFixed(4);
+    document.getElementById('adjr2_' + m).textContent = adj.toFixed(4);
+  }
+
+  // ───────────────────────────────────────────────────────────────────────
+  // 3️⃣  PILIH MODEL TERBAIK BERDASARKAN ADJUSTED R² TERTINGGI
+  // Menggunakan reduce() untuk mencari model dengan adjR2 terbesar.
+  // Ini lebih adil daripada R² biasa karena model kompleks tidak diuntungkan.
+  // ───────────────────────────────────────────────────────────────────────
+  const validModels = Object.entries(modelMetrics)
+    .filter(([, m]) => isFinite(m.adjR2)); // Buang model yang gagal
+
+  if (validModels.length === 0) {
+    toast('Tidak ada model valid. Periksa data Anda.');
+    return;
+  }
+
+  // Cari model dengan Adjusted R² tertinggi menggunakan reduce()
+  const [candidateBest] = validModels.reduce(
+    (best, current) => current[1].adjR2 > best[1].adjR2 ? current : best
+  );
+
+  // ───────────────────────────────────────────────────────────────────────
+  // 4️⃣  ATURAN ANTI-OVERFITTING (Occam's Razor / Prinsip Kesederhanaan)
+  // Jika selisih Adjusted R² antara model terbaik dan Linear < ambang batas,
+  // pilih Linear karena cukup baik dan lebih sederhana (lebih mudah diinterpretasi).
+  // Ambang batas: 0.01 (1%) — jika model kompleks hanya unggul < 1%, tidak perlu.
+  // ───────────────────────────────────────────────────────────────────────
+  const OCCAM_THRESHOLD = 0.01; // Ambang batas selisih Adjusted R²
+  let finalBest = candidateBest;
+  let occamApplied = false;
+
+  if (
+    candidateBest !== 'linear' &&        // Model terbaik bukan linear
+    modelMetrics['linear'] &&            // Linear berhasil difit
+    isFinite(modelMetrics['linear'].adjR2)
+  ) {
+    const adjDiff = modelMetrics[candidateBest].adjR2 - modelMetrics['linear'].adjR2;
+
+    // Jika selisih Adjusted R² sangat kecil, model kompleks tidak signifikan
+    if (adjDiff < OCCAM_THRESHOLD) {
+      finalBest = 'linear';   // Pilih yang lebih sederhana
+      occamApplied = true;
+    }
+  }
+
+  bestModel = finalBest;
+
+  // ── Update tampilan kartu "TERBAIK" ───────────────────────────────────
+  document.querySelectorAll('.mcard').forEach(card => {
+    card.classList.remove('best');
+    card.querySelector('.bbadge')?.remove();
+  });
+  const bc = document.querySelector(`[data-model="${bestModel}"]`);
+  if (bc) {
+    bc.classList.add('best');
+    const bg = document.createElement('div');
+    bg.className = 'bbadge';
+    bg.textContent = '★ TERBAIK';
+    bc.appendChild(bg);
+  }
+
+  selectModel(bestModel);
+  updateStatus();
+  drawChart(xs, ys);
+
+  // Pesan toast: beri tahu jika Occam's Razor diterapkan
+  const adjBest = modelMetrics[bestModel]?.adjR2.toFixed(4) ?? '—';
+  if (occamApplied) {
+    toast(`Occam's Razor: Linear dipilih karena selisih Adj.R² < 1% (Adj.R²=${adjBest})`);
+  } else {
+    toast(`Analisis selesai! Model terbaik: ${mname(bestModel)} (Adj.R²=${adjBest})`);
+  }
+}
+
+function selectModel(m){
+  if(!coeffs[m])return;
+  selectedModel=m;
+  document.querySelectorAll('.mcard').forEach(c=>c.classList.remove('selected'));
+  document.querySelector(`[data-model="${m}"]`)?.classList.add('selected');
+  const eq=document.getElementById('eqDisplay');
+  eq.textContent=fmtEq(m,coeffs[m]);eq.classList.add('show');
+  const xs=rows.map(r=>r[0]),ys=rows.map(r=>r[1]);
+  drawChart(xs,ys);updateStatus();
+}
+
+// ── CANVAS CHART (pure JS, no library) ───────────────────────────────────
+function drawChart(xs,ys){
+  const canvas=document.getElementById('myChart');
+  const W=canvas.offsetWidth||700,H=320;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const PL=60,PR=30,PT=20,PB=50;
+  const cW=W-PL-PR,cH=H-PT-PB;
+
+  const allX=[...xs];const allY=[...ys];
+  if(selectedModel&&coeffs[selectedModel]){
+    const xMin=Math.min(...xs),xMax=Math.max(...xs),step=(xMax-xMin)/200;
+    for(let i=0;i<=200;i++){const x=xMin+i*step;allX.push(x);allY.push(predict[selectedModel](x,coeffs[selectedModel]));}
+  }
+  const xMin=Math.min(...allX),xMax=Math.max(...allX);
+  const yMin=Math.min(0,...allY),yMax=Math.max(...allY)*1.05;
+
+  const toCanvasX=x=>PL+(x-xMin)/(xMax-xMin)*cW;
+  const toCanvasY=y=>PT+cH-(y-yMin)/(yMax-yMin)*cH;
+
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle='rgba(248,187,208,0.9)';ctx.lineWidth=1;
+  const gx=5,gy=5;
+  for(let i=0;i<=gx;i++){const x=PL+i/gx*cW;ctx.beginPath();ctx.moveTo(x,PT);ctx.lineTo(x,PT+cH);ctx.stroke();}
+  for(let i=0;i<=gy;i++){const y=PT+i/gy*cH;ctx.beginPath();ctx.moveTo(PL,y);ctx.lineTo(PL+cW,y);ctx.stroke();}
+
+  ctx.strokeStyle='#f8bbd0';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(PL,PT);ctx.lineTo(PL,PT+cH);ctx.lineTo(PL+cW,PT+cH);ctx.stroke();
+
+  ctx.fillStyle='#ad7a99';ctx.font='10px Courier New';ctx.textAlign='center';
+  for(let i=0;i<=gx;i++){
+    const v=xMin+i/gx*(xMax-xMin);
+    const x=PL+i/gx*cW;
+    ctx.fillText(v.toFixed(0),x,PT+cH+16);
+  }
+  ctx.textAlign='right';
+  for(let i=0;i<=gy;i++){
+    const v=yMin+i/gy*(yMax-yMin);
+    const y=PT+cH-i/gy*cH;
+    ctx.fillText(v.toFixed(2),PL-6,y+4);
+  }
+
+  ctx.textAlign='center';ctx.fillStyle='#ad7a99';ctx.font='11px Courier New';
+  ctx.fillText('Jarak (km)',PL+cW/2,H-6);
+  ctx.save();ctx.translate(14,PT+cH/2);ctx.rotate(-Math.PI/2);ctx.fillText('Waktu (jam)',0,0);ctx.restore();
+
+  if(selectedModel&&coeffs[selectedModel]){
+    const step=(xMax-xMin)/300;
+    ctx.strokeStyle='#e91e63';ctx.lineWidth=2.5;ctx.beginPath();
+    let first=true;
+    for(let i=0;i<=300;i++){
+      const x=xMin+i*step;
+      const y=predict[selectedModel](x,coeffs[selectedModel]);
+      const cx=toCanvasX(x),cy=toCanvasY(y);
+      if(first){ctx.moveTo(cx,cy);first=false;}else ctx.lineTo(cx,cy);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle='#e91e63';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W-180,16);ctx.lineTo(W-155,16);ctx.stroke();
+    ctx.fillStyle='#e91e63';ctx.font='10px Courier New';ctx.textAlign='left';ctx.fillText(mname(selectedModel),W-150,20);
+  }
+
+  ctx.fillStyle='#d81b60';
+  xs.forEach((x,i)=>{
+    const cx=toCanvasX(x),cy=toCanvasY(ys[i]);
+    ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  });
+
+  ctx.fillStyle='#d81b60';ctx.beginPath();ctx.arc(W-167,30,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d81b60';ctx.font='10px Courier New';ctx.textAlign='left';ctx.fillText('Data',W-158,34);
+}
+
+// ── BISECTION ────────────────────────────────────────────────────────────
+function runBisection(){
+  if(!selectedModel||!coeffs[selectedModel]){toast('Jalankan Analisis terlebih dahulu!');return;}
+  const targetDist=parseFloat(document.getElementById('inputDist').value);
+  const tol=parseFloat(document.getElementById('inputTol').value)||1e-4;
+  const maxIter=parseInt(document.getElementById('inputMaxIter').value)||100;
+  if(isNaN(targetDist)||targetDist<=0){toast('Masukkan jarak yang valid!');return;}
+
+  const ts=rows.map(r=>r[1]),ds=rows.map(r=>r[0]);
+  let cInv;
+  switch(selectedModel){
+    case'linear':cInv=fitLinear(ts,ds);break;
+    case'polynomial':cInv=fitPoly2(ts,ds);break;
+    case'exp_growth':cInv=fitExpGrowth(ts,ds);break;
+    case'exp_decay':cInv=fitExpDecay(ts,ds);break;
+    case'exp_sat':cInv=fitExpSat(ts,ds);break;
+  }
+  if(!cInv){toast('Gagal membangun model invers');return;}
+
+  const predFn=predict[selectedModel];
+  const h=t=>predFn(t,cInv)-targetDist;
+
+  let lo=Math.min(...ts)*0.001,hi=Math.max(...ts)*10;
+  if(h(lo)*h(hi)>=0){hi*=100;}
+  if(h(lo)*h(hi)>=0){toast('Tidak dapat menemukan bracket. Coba jarak lain.');return;}
+
+  let a=lo,b=hi,cm=0;
+  const iters=[];
+  for(let i=0;i<maxIter;i++){
+    cm=(a+b)/2;
+    const fa=h(a),fc=h(cm);
+    iters.push({i:i+1,a:a.toFixed(6),b:b.toFixed(6),c:cm.toFixed(6),fa:fa.toFixed(6),fc:fc.toFixed(6),err:Math.abs(b-a).toFixed(8)});
+    if(Math.abs(fc)<1e-12||Math.abs(b-a)/2<tol)break;
+    if(fa*fc<0)b=cm;else a=cm;
+  }
+
+  document.getElementById('resultBox').style.display='block';
+  document.getElementById('resTime').textContent=cm.toFixed(4);
+  document.getElementById('resMeta').innerHTML=
+    `<strong>Jarak target:</strong> ${targetDist} km<br>
+     <strong>Model:</strong> ${mname(selectedModel)}<br>
+     <strong>Iterasi:</strong> ${iters.length}<br>
+     <strong>Toleransi:</strong> ${tol}<br>
+     <strong>Galat akhir:</strong> ${iters[iters.length-1]?.err}<br>
+     <strong>Konvergensi:</strong> ${iters.length<maxIter?'&#10003; Ya':'&#10007; Max iter'}`;
+
+  const tbody=document.getElementById('iterBody');
+  tbody.innerHTML='';
+  iters.forEach((it,idx)=>{
+    const tr=document.createElement('tr');
+    if(idx===iters.length-1)tr.className='last';
+    tr.innerHTML=`<td>${it.i}</td><td>${it.a}</td><td>${it.b}</td><td>${it.c}</td><td>${it.fa}</td><td>${it.fc}</td><td>${it.err}</td>`;
+    tbody.appendChild(tr);
+  });
+  toast(`Waktu: ${cm.toFixed(4)} jam — ${iters.length} iterasi`);
+}
+
+// ── STATUS & TOAST ────────────────────────────────────────────────────────
+function updateStatus(){
+  const n=rows.length;
+  document.getElementById('statusData').textContent=`${n} titik data`;
+  document.getElementById('dotData').className='dot'+(n>=3?' g':'');
+  if(selectedModel){document.getElementById('statusModel').textContent='Model: '+mname(selectedModel);document.getElementById('dotModel').className='dot a';}
+  if(bestModel&&coeffs[bestModel]){
+    const r2=rSquared(rows.map(r=>r[1]),rows.map(r=>predict[bestModel](r[0],coeffs[bestModel])));
+    const k=MODEL_PARAMS[bestModel];
+    const adj=adjRSquared(r2,rows.length,k);
+    document.getElementById('statusBest').textContent=`Best: ${mname(bestModel)} Adj.R²=${adj.toFixed(4)}`;
+    document.getElementById('dotBest').className='dot g';
+  }
+}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3500);}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+renderTable();
+window.addEventListener('resize',()=>{if(rows.length>0&&selectedModel)drawChart(rows.map(r=>r[0]),rows.map(r=>r[1]));});
+</script>
+</body>
+</html>
